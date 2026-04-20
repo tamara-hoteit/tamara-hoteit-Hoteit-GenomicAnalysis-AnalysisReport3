@@ -1,0 +1,94 @@
+### Log for genomics analysis course 2026 ###
+## Tamara Hoteit ##
+# 2026-04-20 #
+
+# Prior to HW:
+# I entered the terminal and type bash.
+# I logged into the HPC using: ssh th0355@10.119.6.131 and then typed the password.
+
+# I went into your directory using: cd /data/Reynolds/th0355/
+# I activated the conda environment using: conda activate /data/Reynolds/GenomicAnalysisCourse/conda_envs/course_env/
+
+# I created a new HW3 directory using: mkdir HW3
+
+# I moved the files needed from /data/Reynolds/GenomicAnalysisCourse/HW3/ to my HW3 directory using:  cp -r /data/Reynolds/GenomicAnalysisCourse/HW3/. /data/Reynolds/th0355/HW3/
+
+22018FL-04-01-12_S12_L002_R1_001.fastq.gz  22018FL-04-01-21_S21_L007_R1_001.fastq.gz  22154FL-03-01-01_S1_L003_R1_001.fastq.gz
+22018FL-04-01-12_S12_L002_R2_001.fastq.gz  22018FL-04-01-21_S21_L007_R2_001.fastq.gz  22154FL-03-01-01_S1_L003_R2_001.fastq.gz
+
+# Question 1:
+# I made the following SLURM script and saved it as fastqc_HW3.sh:
+#!/bin/bash
+#SBATCH --job-name=fastqc_HW3
+#SBATCH --output=fastqc_HW3_output.txt
+#SBATCH --error=fastqc_HW3_error.txt
+#SBATCH --partition=cpu
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=8GB
+#SBATCH --time=00:60:00
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=tamarahoteit@my.unthsc.edu
+
+conda activate /data/Reynolds/GenomicAnalysisCourse/conda_envs/course_env
+
+cd /data/Reynolds/th0355/HW3/
+
+fastqc -t 4 22018FL-04-01-12_S12_L002_R1_001.fastq.gz 22018FL-04-01-12_S12_L002_R2_001.fastq.gz
+
+fastqc -t 4 22018FL-04-01-21_S21_L007_R1_001.fastq.gz 22018FL-04-01-21_S21_L007_R2_001.fastq.gz
+
+fastqc -t 4 22154FL-03-01-01_S1_L003_R1_001.fastq.gz 22154FL-03-01-01_S1_L003_R2_001.fastq.gz
+
+# Next, I ran the script using the command sbatch fastqc_HW3.sh and was checking on its status using squeue -u th0355 
+# The job took about 30 minutes. 
+
+# I exited the HPC using the command exit.
+
+# I went into my Downloads directory using: cd Downloads/
+# I copied all the zip files from my HW3 directory on the HPC to the downloads directory using: scp th0355@10.119.6.131:/data/Reynolds/th0355/HW3/*zip . to review them
+
+# For 22018FL-04-01-12_S12_L002_R1_001.fastq.gz and 22018FL-04-01-12_S12_L002_R2_001.fastq.gz:
+The main issues are the adapter content and the per base sequence content, both of which can be fixed. 
+
+# For 22018FL-04-01-21_S21_L007_R1_001.fastq.gz and 22018FL-04-01-21_S21_L007_R2_001.fastq.gz:
+The main issues are the adapter content and the per base sequence content, both of which can be fixed. 
+
+# For 22154FL-03-01-01_S1_L003_R1_001.fastq.gz and 22154FL-03-01-01_S1_L003_R2_001.fastq.gz:
+There are multiple issues, including per base sequence quality, per base sequence content, sequence duplication levels, and adapter content. 
+
+# I used fastp to fix the errors seen with the following SLURM script:
+#!/bin/bash
+#SBATCH --job-name=fastp_HW3
+#SBATCH --output=fastp_HW3_output.txt
+#SBATCH --error=fastp_HW3_error.txt
+#SBATCH --partition=cpu
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=8GB
+#SBATCH --time=00:60:00
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=tamarahoteit@my.unthsc.edu
+
+conda activate /data/Reynolds/GenomicAnalysisCourse/conda_envs/course_env
+
+cd /data/Reynolds/th0355/HW3
+
+fastp -i 22018FL-04-01-12_S12_L002_R1_001.fastq.gz -I 22018FL-04-01-12_S12_L002_R2_001.fastq.gz -o 22018FL-04-01-12_S12_L002_R1_1_001_trimmed.fastq.gz -O 22018FL-04-01-12_S12_L002_R2_001_trimmed.fastq.gz --thread 4
+
+fastp -i 22018FL-04-01-21_S21_L007_R1_001.fastq.gz -I 22018FL-04-01-21_S21_L007_R2_001.fastq.gz -o 22018FL-04-01-21_S21_L007_R1_001__trimmed.fastq.gz -O 22018FL-04-01-21_S21_L007_R2_001_trimmed.fastq.gz --thread 4
+
+fastp -i 22154FL-03-01-01_S1_L003_R1_001.fastq.gz -I 22154FL-03-01-01_S1_L003_R2_001.fastq.gz -o 22154FL-03-01-01_S1_L003_R1_001_trimmed.fastq.gz -O 22154FL-03-01-01_S1_L003_R2_001_trimmed.fastq.gz --thread 4
+
+# I moved the files over using the code:
+scp th0355@10.119.6.131:/data/Reynolds/th0355/HW3/*zip .
+
+# The issues in the first 2 sets of samples were fixed by using fastp. However, in the third set, there were more issues when trimming occurred, which could be in part due to the samples being degraded. 
+
+# Now, I am going to add this file onto there:
+# First I need to logout of the HPC and send the file to the HPC from my computer:
+scp /mnt/c/Users/Tamara/Desktop/UNTHSC/'Year 4'/'BMSC 6390'/HW2_Analysis_Log_TH.txt th0355@10.119.6.131:/data/Reynolds/th0355/HW2/
+
+# Then, I can commit the file using the same order as before, but as a comment, I added "Log Analysis" 
