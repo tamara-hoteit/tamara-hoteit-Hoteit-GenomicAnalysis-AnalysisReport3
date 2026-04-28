@@ -1,0 +1,182 @@
+### Log for genomics analysis course 2026 ###
+## Tamara Hoteit ##
+# 2026-04-27 #
+
+# First, I logged onto the HPC and activated the conda environment:
+conda activate /data/Reynolds/GenomicAnalysisCourse/conda_envs/course_env/
+
+# Next, I went to my directory and made a new sub-directory called HW4:
+cd /data/Reynolds/th0355/
+mkdir HW4
+
+# I copied a slurm script from the HW3 directory into HW4 to work on it:
+cp fastqc_HW3.sh ../HW4/
+
+# I wrote the slurm script as follows:
+#!/bin/bash
+#SBATCH --job-name=alignment_HW4
+#SBATCH --output=alignment_HW4_output.txt
+#SBATCH --error=alignment_HW4_error.txt
+#SBATCH --partition=cpu
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=32GB
+#SBATCH --time=06:00:00
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=tamarahoteit@my.unthsc.edu
+
+bwa mem -t 8 data/Reynolds/GenomicAnalysisCourse/reference/hg38.fa.gz 22018FL-04-01-12_S12_L002_R1_001_trimmed.fastq.gz 22018FL-04-01-12_S12_L002_R2_001_trimmed.fastq.gz > L002_aligned.sam
+
+bwa mem -t 8 data/Reynolds/GenomicAnalysisCourse/reference/hg38.fa.gz 22018FL-04-01-21_S21_L007_R1_001_trimmed.fastq.gz 22018FL-04-01-21_S21_L007_R2_001_trimmed.fastq.gz > L007_aligned.sam
+
+bwa mem -t 8 data/Reynolds/GenomicAnalysisCourse/reference/hg38.fa.gz 22154FL-03-01-01_S1_L003_R1_001_trimmed.fastq.gz 22154FL-03-01-01_S1_L003_R2_001_trimmed.fastq.gz > L003_aligned.sam
+
+# To run the SLURM script:
+sbatch alignment_HW4.sh
+
+# To check the status of the script, I ran:
+squeue
+
+# NOTE: I ended up running each script alone, as the first one took more than 5 hours. I also increased the thread count to 16. 
+
+# This is the script I ran for sorting and converting the L002 file:
+#!/bin/bash
+#SBATCH --job-name=L002_conv.txt
+#SBATCH --output=L002_conv_output.txt
+#SBATCH --error=L002_conv_error.txt
+#SBATCH --partition=cpu
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=32GB
+#SBATCH --time=06:00:00
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=tamarahoteit@my.unthsc.edu
+
+conda activate /data/Reynolds/GenomicAnalysisCourse/conda_envs/course_env
+
+cd /data/Reynolds/th0355/HW4/
+
+samtools sort L002_aligned.sam -o L002_aligned.sorted.sam
+
+samtools view -b -o L002_aligned.sorted.bam L002_aligned.sorted.sam
+
+samtools index L002_aligned.sorted.bam
+
+# Next, I ran flagstat to look at the stats of the L003 file:
+samtools flagstat L003_aligned.sorted.bam
+
+# These were the results:
+For L003:
+61518123 + 0 in total (QC-passed reads + QC-failed reads)
+61440974 + 0 primary
+0 + 0 secondary
+77149 + 0 supplementary
+0 + 0 duplicates
+0 + 0 primary duplicates
+45646996 + 0 mapped (74.20% : N/A)
+45569847 + 0 primary mapped (74.17% : N/A)
+61440974 + 0 paired in sequencing
+30720487 + 0 read1
+30720487 + 0 read2
+45486974 + 0 properly paired (74.03% : N/A)
+45552978 + 0 with itself and mate mapped
+16869 + 0 singletons (0.03% : N/A)
+27958 + 0 with mate mapped to a different chr
+4490 + 0 with mate mapped to a different chr (mapQ>=5)
+
+# Results for L002:
+256198839 + 0 in total (QC-passed reads + QC-failed reads)
+253380774 + 0 primary
+0 + 0 secondary
+2818065 + 0 supplementary
+0 + 0 duplicates
+0 + 0 primary duplicates
+246097881 + 0 mapped (96.06% : N/A)
+243279816 + 0 primary mapped (96.01% : N/A)
+253380774 + 0 paired in sequencing
+126690387 + 0 read1
+126690387 + 0 read2
+236044492 + 0 properly paired (93.16% : N/A)
+243216774 + 0 with itself and mate mapped
+63042 + 0 singletons (0.02% : N/A)
+4666696 + 0 with mate mapped to a different chr
+2967359 + 0 with mate mapped to a different chr (mapQ>=5)
+
+# For L007:
+209735139 + 0 in total (QC-passed reads + QC-failed reads)
+207338276 + 0 primary
+0 + 0 secondary
+2396863 + 0 supplementary
+0 + 0 duplicates
+0 + 0 primary duplicates
+198192880 + 0 mapped (94.50% : N/A)
+195796017 + 0 primary mapped (94.43% : N/A)
+207338276 + 0 paired in sequencing
+103669138 + 0 read1
+103669138 + 0 read2
+188971992 + 0 properly paired (91.14% : N/A)
+195702774 + 0 with itself and mate mapped
+93243 + 0 singletons (0.04% : N/A)
+4490670 + 0 with mate mapped to a different chr
+2819561 + 0 with mate mapped to a different chr (mapQ>=5)
+
+# After that, I ran qualimap:
+qualimap bamqc -nt 8 -bam L002_aligned.sorted.bam -outdir L002_qualimap_results
+
+# qualimap for L002 came back with an error saying it needed more memory. I increased it to 64 and increased the number of threads to 16. 
+
+# I then exited the HPC and downloaded the qualimap results after going into my downloads folder on my computer:
+exit
+cd Downloads/
+scp -r th0355@10.119.6.131:/data/Reynolds/th0355/HW4/L002_qualimap_results/ .
+Results:
+For L002:
+The original qualimap results showed over 40% in estimated duplicates. 
+
+For L003:
+There are a lot of duplicates and similar issues to the FastQC file as well. 
+
+For L007:
+The duplication rate was more than 40%. 
+
+
+
+# For marking duplicates, this needs to be ran first:
+For L003:
+picard AddOrReplaceReadGroups I=L003_aligned.sorted.bam O=L003_aligned.sorted.RG.bam RGID=sample RGLB=lib1 RGPL=ILLUMINA RGPU=unit1 RGSM=sample
+picard MarkDuplicates -I L003_aligned.sorted.RG.bam -O L003_aligned.sorted.markdups.bam -M L003_aligned.sorted.markdups_metrics.txt
+
+For L002:
+picard AddOrReplaceReadGroups I=L002_aligned.sorted.bam O=L002_aligned.sorted.RG.bam RGID=sample RGLB=lib1 RGPL=ILLUMINA RGPU=unit1 RGSM=sample
+picard MarkDuplicates -I L002_aligned.sorted.RG.bam -O L002_aligned.sorted.markdups.bam -M L002_aligned.sorted.markdups_metrics.txt
+
+For L007:
+picard AddOrReplaceReadGroups I=L007_aligned.sorted.bam O=L007_aligned.sorted.RG.bam RGID=sample RGLB=lib1 RGPL=ILLUMINA RGPU=unit1 RGSM=sample
+picard MarkDuplicates -I L007_aligned.sorted.RG.bam -O L007_aligned.sorted.markdups.bam -M L007_aligned.sorted.markdups_metrics.txt
+
+# Running qualimap again and adjusting the code accordingly:
+qualimap bamqc -nt 16 -bam L003_aligned.sorted.markdups.bam -outdir L003_qualimap_dup_results
+
+# I then exited the HPC and downloaded the qualimap results after going into my downloads folder on my computer:
+exit
+cd Downloads/
+scp -r th0355@10.119.6.131:/data/Reynolds/th0355/HW4/L002_qualimap_dup_results/ .
+(I changed this file name accordingly for the different ones I had)
+For L003:
+The duplicates are now actually marked. 
+
+For L002:
+After marking the duplicates, only 17% were actual duplicates. 
+
+For L007:
+Only 16.43% were actually flagged as duplicates. 
+
+# After that, I added this analysis log to the HPC using:
+scp /mnt/c/Users/Tamara/Desktop/UNTHSC/'Year 4'/'BMSC 6390'/HW4_Analysis_Log_TH.txt th0355@10.119.6.131:/data/Reynolds/th0355/HW4/
+
+# I logged back into the HPC into my main directory, th0355, and pushed it to GitHub from there using:
+git add HW4/HW4_Analysis_Log_TH.txt
+git commit -m "Adding the analysis log"
+git push
