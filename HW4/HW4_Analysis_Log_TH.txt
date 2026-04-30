@@ -173,6 +173,13 @@ After marking the duplicates, only 17% were actual duplicates.
 For L007:
 Only 16.43% were actually flagged as duplicates. 
 
+# Coverage and quality of variant calls:
+For L002: Mean coverage was 10.121 with a standard deviation of 82.9205. Since the mapped reads are 96.01%, the quality of variant calls should be good. 
+
+For L003: Mean coverage was 0.7013 with a standard deviation of 20.1135. Since the mapped reads are 74.17%, the quality of variant calls would not be as good as L002. 
+
+For L007: Mean coverage was 7.5551 with a standard deviation of 66.7089. Since the mapped reads are 94.43%, the quality of variant calls should be good. 
+
 # After that, I added this analysis log to the HPC using:
 scp /mnt/c/Users/Tamara/Desktop/UNTHSC/'Year 4'/'BMSC 6390'/HW4_Analysis_Log_TH.txt th0355@10.119.6.131:/data/Reynolds/th0355/HW4/
 
